@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: shrnk
+
+  datasource:
+    # Connection values — read from the environment (dev-only localhost defaults).
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/shrnk}
+    username: ${SPRING_DATASOURCE_USERNAME:shrnk}
+    # Secret — no fallback. Must be supplied via the environment or startup fails.
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  jpa:
+    # Schema is owned by Flyway only. Never let Hibernate change it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    # Migrations live in classpath:db/migration (added from A3 onward).
+
+logging:
+  # Structured JSON logs on the console (Elastic Common Schema) for log aggregation.
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only operational endpoints — health (incl. probes), info, and metrics scrape.
+        include: health, info, prometheus
+  endpoint:
+    health:
+      # Enable Kubernetes-style liveness/readiness probes outside k8s too, exposing
+      # /actuator/health/liveness and /actuator/health/readiness.
+      probes:
+        enabled: true
+      group:
+        # Liveness: is the app itself alive? (No external deps — a failure means restart.)
+        liveness:
+          include: livenessState
+        # Readiness: can it serve traffic? Include the DB so an unreachable database
+        # takes the instance out of rotation.
+        readiness:
+          include: readinessState, db
+      # Keep component details private by default (endpoints are unauthenticated here).
+      show-details: never
+
+app:
+  # Public origin used to build full short URLs.
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  # Number of base62 characters in a generated short code.
+  code-length: 7
+
+analytics:
+  aggregation:
+    # How often the worker rolls click_event rows up into click_stat.
+    interval-ms: ${ANALYTICS_AGGREGATION_INTERVAL_MS:60000}
+    # Delay before the first run after startup (lets the app finish booting).
+    initial-delay-ms: ${ANALYTICS_AGGREGATION_INITIAL_DELAY_MS:10000}
+
+jwt:
+  # HMAC signing secret — no fallback. Must be supplied via JWT_SECRET (>= 32 bytes;
+  # >= 48 bytes auto-selects HS384). Startup fails fast if it is missing.
+  secret: ${JWT_SECRET}
+  # Token lifetime (not a secret; env-overridable with a sensible default).
+  expiration: ${JWT_EXPIRATION:1h}

@@ -1,0 +1,19 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.idea
+*.iml
+
+# Build output (rebuilt inside the container)
+target
+
+# Documentation
+*.md
+HELP.md
+
+# Docker (avoid recursive copy)
+Dockerfile
+.dockerignore
